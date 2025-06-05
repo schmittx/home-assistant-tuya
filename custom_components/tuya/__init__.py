@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import NamedTuple
 
 import requests
-from tuya_iot import (
+from .api import (
     AuthType,
     TuyaDevice,
     TuyaDeviceListener,
@@ -251,7 +251,7 @@ class DeviceListener(TuyaDeviceListener):
         """Update device status."""
         if device.id in self.device_ids:
             LOGGER.debug(
-                "Received update for device %s: %s",
+                "Received update for device %s:\n- %s",
                 device.id,
                 self.device_manager.device_map[device.id].status,
             )

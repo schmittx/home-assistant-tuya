@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 import logging
 
-from tuya_iot import TuyaCloudOpenAPIEndpoint
+from .api import TuyaCloudOpenAPIEndpoint
 
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import (

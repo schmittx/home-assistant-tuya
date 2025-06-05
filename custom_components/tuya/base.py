@@ -8,7 +8,7 @@ import json
 import struct
 from typing import Any, Literal, overload
 
-from tuya_iot import TuyaDevice, TuyaDeviceManager
+from .api import TuyaDevice, TuyaDeviceManager
 from typing_extensions import Self
 
 from homeassistant.helpers.dispatcher import async_dispatcher_connect

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from tuya_iot import TuyaDevice, TuyaDeviceManager
+from .api import TuyaDevice, TuyaDeviceManager
 
 from homeassistant.components.switch import (
     SwitchEntity,

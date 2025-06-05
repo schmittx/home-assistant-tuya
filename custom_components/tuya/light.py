@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from tuya_iot import TuyaDevice, TuyaDeviceManager
+from .api import TuyaDevice, TuyaDeviceManager
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,

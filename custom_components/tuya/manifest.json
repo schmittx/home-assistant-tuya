@@ -44,11 +44,12 @@
   "documentation": "https://github.com/schmittx/home-assistant-tuya",
   "integration_type": "hub",
   "iot_class": "cloud_push",
-  "loggers": [
-    "tuya_iot"
-  ],
+  "loggers": [],
   "requirements": [
-    "tuya-iot-py-sdk==0.6.6"
+    "paho-mqtt",
+    "requests",
+    "pycryptodome",
+    "websocket-client"
   ],
-  "version": "1.0.4"
+  "version": "1.1.0"
 }

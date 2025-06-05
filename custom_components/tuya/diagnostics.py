@@ -5,7 +5,7 @@ from contextlib import suppress
 import json
 from typing import Any, cast
 
-from tuya_iot import TuyaDevice
+from .api import TuyaDevice
 
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.config_entries import ConfigEntry

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from tuya_iot import AuthType, TuyaOpenAPI
+from .api import AuthType, TuyaOpenAPI
 import voluptuous as vol
 
 from homeassistant import config_entries
