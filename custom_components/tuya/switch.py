@@ -1,24 +1,18 @@
 # Custom Component
 """Support for Tuya switches."""
-from __future__ import annotations
 
 from typing import Any
 
-from .api import TuyaDevice, TuyaDeviceManager
-
-from homeassistant.components.switch import (
-    SwitchEntity,
-    SwitchEntityDescription,
-)
+from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import HomeAssistantTuyaData
+from .api import TuyaDevice, TuyaDeviceManager
 from .base import TuyaEntity
 from .const import DOMAIN, TUYA_DISCOVERY_NEW, DPCode
-
 
 SWITCHES: dict[str, tuple[SwitchEntityDescription, ...]] = {
     # Star Projector
@@ -44,15 +38,15 @@ async def async_setup_entry(
 
         for device in device_map.values():
             if descriptions := SWITCHES.get(device.category):
-                for description in descriptions:
-                    if description.key in device.status:
-                        entities.append(
-                            TuyaSwitchEntity(
-                                device=device,
-                                device_manager=hass_data.device_manager,
-                                description=description,
-                            )
-                        )
+                entities.extend(
+                    TuyaSwitchEntity(
+                        device=device,
+                        device_manager=hass_data.device_manager,
+                        description=description,
+                    )
+                    for description in descriptions
+                    if description.key in device.status
+                )
 
         async_add_entities(entities)
 

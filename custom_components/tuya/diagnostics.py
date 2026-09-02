@@ -1,11 +1,8 @@
 """Diagnostics support for Tuya."""
-from __future__ import annotations
 
 from contextlib import suppress
 import json
 from typing import Any, cast
-
-from .api import TuyaDevice
 
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.config_entries import ConfigEntry
@@ -16,6 +13,7 @@ from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.util import dt as dt_util
 
 from . import HomeAssistantTuyaData
+from .api import TuyaDevice
 from .const import CONF_APP_TYPE, CONF_AUTH_TYPE, CONF_ENDPOINT, DOMAIN, DPCode
 
 

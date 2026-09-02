@@ -1,11 +1,8 @@
 # Custom Component
 """Support for the Tuya lights."""
-from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
-
-from .api import TuyaDevice, TuyaDeviceManager
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
@@ -20,9 +17,10 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import HomeAssistantTuyaData
+from .api import TuyaDevice, TuyaDeviceManager
 from .base import TuyaEntity
 from .const import DOMAIN, TUYA_DISCOVERY_NEW, DPCode
-from .util import remap_value, tuya_to_hsv, hsv_to_tuya
+from .util import hsv_to_tuya, remap_value, tuya_to_hsv
 
 
 @dataclass(frozen=True)
@@ -62,15 +60,15 @@ async def async_setup_entry(
 
         for device in device_map.values():
             if descriptions := LIGHTS.get(device.category):
-                for description in descriptions:
-                    if description.key in device.status:
-                        entities.append(
-                            TuyaLightEntity(
-                                device=device,
-                                device_manager=hass_data.device_manager,
-                                description=description,
-                            )
-                        )
+                entities.extend(
+                    TuyaLightEntity(
+                        device=device,
+                        device_manager=hass_data.device_manager,
+                        description=description,
+                    )
+                    for description in descriptions
+                    if description.key in device.status
+                )
 
         async_add_entities(entities)
 
@@ -150,7 +148,9 @@ class TuyaLightEntity(TuyaEntity, LightEntity):
             commands += [
                 {
                     "code": DPCode.BRIGHT_VALUE,
-                    "value": round(remap_value(value=kwargs[ATTR_BRIGHTNESS], to_max=1000)),
+                    "value": round(
+                        remap_value(value=kwargs[ATTR_BRIGHTNESS], to_max=1000)
+                    ),
                 }
             ]
 
@@ -164,7 +164,7 @@ class TuyaLightEntity(TuyaEntity, LightEntity):
     def brightness(self) -> int | None:
         """Return the brightness of the light."""
         if self.color_mode == ColorMode.HS:
-            hue, sat, val = tuya_to_hsv(self.device.status[DPCode.COLOUR_DATA])
+            _hue, _sat, val = tuya_to_hsv(self.device.status[DPCode.COLOUR_DATA])
             return round(remap_value(value=val, from_max=100))
         return round(
             remap_value(
@@ -178,11 +178,11 @@ class TuyaLightEntity(TuyaEntity, LightEntity):
     def hs_color(self) -> tuple[float, float] | None:
         """Return the hs_color of the light."""
         if self.color_mode == ColorMode.HS:
-            hue, sat, val = tuya_to_hsv(self.device.status[DPCode.COLOUR_DATA])
+            hue, sat, _val = tuya_to_hsv(self.device.status[DPCode.COLOUR_DATA])
             return (hue, sat)
         return None
 
     @property
     def supported_color_modes(self) -> set[str]:
         """Flag supported color modes."""
-        return set([self.color_mode])
+        return {self.color_mode}

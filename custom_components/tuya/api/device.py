@@ -1,11 +1,10 @@
-"""Tuya device api."""
-from __future__ import annotations
+"""Tuya API."""
 
+from abc import ABCMeta, abstractmethod
 import logging
 import time
-from abc import ABCMeta, abstractclassmethod
 from types import SimpleNamespace
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 
 from .openapi import TuyaOpenAPI
 from .openmq import TuyaOpenMQ
@@ -22,6 +21,10 @@ BIZCODE_NAME_UPDATE = "nameUpdate"
 BIZCODE_DPNAME_UPDATE = "dpNameUpdate"
 BIZCODE_BIND_USER = "bindUser"
 BIZCODE_DELETE = "delete"
+
+
+class TuyaDeviceError(Exception):
+    """Tuya device API error."""
 
 
 class TuyaDeviceFunction(SimpleNamespace):
@@ -113,32 +116,32 @@ class TuyaDevice(SimpleNamespace):
 class TuyaDeviceListener(metaclass=ABCMeta):
     """Tuya device listener."""
 
-    @abstractclassmethod
-    def update_device(self, device: TuyaDevice):
+    @classmethod
+    @abstractmethod
+    def update_device(cls, device: TuyaDevice):
         """Update device info.
 
         Args:
             device(TuyaDevice): updated device info
         """
-        pass
 
-    @abstractclassmethod
-    def add_device(self, device: TuyaDevice):
+    @classmethod
+    @abstractmethod
+    def add_device(cls, device: TuyaDevice):
         """Device Added.
 
         Args:
             device(TuyaDevice): Device added
         """
-        pass
 
-    @abstractclassmethod
-    def remove_device(self, device_id: str):
+    @classmethod
+    @abstractmethod
+    def remove_device(cls, device_id: str):
         """Device removed.
 
         Args:
             device_id(str): device's id which removed
         """
-        pass
 
 
 class TuyaDeviceManager:
@@ -167,7 +170,8 @@ class TuyaDeviceManager:
         self.mq.remove_message_listener(self.on_message)
 
     def on_message(self, msg: str):
-#        _LOGGER.debug(f"mq receive-> {msg}")
+        """On message."""
+        #        _LOGGER.debug(f"mq receive-> {msg}")
         protocol = msg.get("protocol", 0)
         data = msg.get("data", {})
         if protocol == PROTOCOL_DEVICE_REPORT:
@@ -183,7 +187,7 @@ class TuyaDeviceManager:
         device = self.device_map.get(device_id, None)
         if not device:
             return
-#        _LOGGER.debug(f"mq _on_device_report-> {status}")
+        #        _LOGGER.debug(f"mq _on_device_report-> {status}")
         for item in status:
             if "code" in item and "value" in item:
                 code = item["code"]
@@ -193,7 +197,7 @@ class TuyaDeviceManager:
         self.__update_device(device)
 
     def _on_device_other(self, device_id: str, biz_code: str, data: dict[str, Any]):
-#        _LOGGER.debug(f"mq _on_device_other-> {device_id} -- {biz_code}")
+        #        _LOGGER.debug(f"mq _on_device_other-> {device_id} -- {biz_code}")
 
         # bind device to user
         if biz_code == BIZCODE_BIND_USER:
@@ -207,7 +211,7 @@ class TuyaDeviceManager:
 
             self.update_device_function_cache(device_ids)
 
-            if device_id in self.device_map.keys():
+            if device_id in self.device_map:
                 device = self.device_map.get(device_id)
                 for listener in self.device_listeners:
                     listener.add_device(device)
@@ -242,12 +246,11 @@ class TuyaDeviceManager:
         if response["success"]:
             for item in response["result"]:
                 device = TuyaDevice(**item)
-                status = {}
-                for item_status in device.status:
-                    if "code" in item_status and "value" in item_status:
-                        code = item_status["code"]
-                        value = item_status["value"]
-                        status[code] = value
+                status = {
+                    item_status["code"]: item_status["value"]
+                    for item_status in device.status
+                    if "code" in item_status and "value" in item_status
+                }
                 device.status = status
                 self.device_map[item["id"]] = device
 
@@ -286,11 +289,13 @@ class TuyaDeviceManager:
                     device = self.device_map[device_id]
                     device.status[code] = value
 
-    def update_device_function_cache(self, devIds: list = []):
+    def update_device_function_cache(self, dev_ids: list | None = None):
         """Update device function cache."""
+        if dev_ids is None:
+            dev_ids = []
         device_map = (
-            filter(lambda d: d.id in devIds, self.device_map.values())
-            if devIds
+            filter(lambda d: d.id in dev_ids, self.device_map.values())
+            if dev_ids
             else self.device_map.values()
         )
 
@@ -474,7 +479,6 @@ class TuyaDeviceManager:
     def send_commands(
         self, device_id: str, commands: list[dict[str, Any]]
     ) -> dict[str, Any]:
-
         """Send commands.
 
         Send command to the device.For example:
@@ -493,7 +497,7 @@ class TuyaDeviceManager:
 
     def get_device_stream_allocate(
         self, device_id: str, stream_type: Literal["flv", "hls", "rtmp", "rtsp"]
-    ) -> Optional[str]:
+    ) -> str | None:
         """Get the live streaming address by device ID and the video type.
 
         These live streaming video protocol types are available: RTSP, HLS, FLV, and RTMP.
@@ -509,80 +513,101 @@ class TuyaDeviceManager:
 
 
 class DeviceManage(metaclass=ABCMeta):
+    """Device manage."""
+
     api: TuyaOpenAPI
 
-    def __init__(self, api: TuyaOpenAPI):
+    def __init__(self, api: TuyaOpenAPI) -> None:
+        """Initialize."""
         self.api = api
 
-    @abstractclassmethod
-    def update_device_caches(self, devIds: list[str]):
-        pass
+    @classmethod
+    @abstractmethod
+    def update_device_caches(cls, devIds: list[str]):
+        """Update device caches."""
 
-    @abstractclassmethod
-    def get_device_info(self, device_id: str) -> dict[str, Any]:
-        pass
+    @classmethod
+    @abstractmethod
+    def get_device_info(cls, device_id: str) -> dict[str, Any]:
+        """Get device info."""
 
-    @abstractclassmethod
-    def get_device_list_info(self, devIds: list[str]) -> dict[str, Any]:
-        pass
+    @classmethod
+    @abstractmethod
+    def get_device_list_info(cls, devIds: list[str]) -> dict[str, Any]:
+        """Get device list info."""
 
-    @abstractclassmethod
-    def get_device_status(self, device_id: str) -> dict[str, Any]:
-        pass
+    @classmethod
+    @abstractmethod
+    def get_device_status(cls, device_id: str) -> dict[str, Any]:
+        """Get device status."""
 
-    @abstractclassmethod
-    def get_device_list_status(self, devIds: list[str]) -> dict[str, Any]:
-        pass
+    @classmethod
+    @abstractmethod
+    def get_device_list_status(cls, devIds: list[str]) -> dict[str, Any]:
+        """Get device list status."""
 
-    @abstractclassmethod
-    def get_factory_info(self, device_id: str) -> dict[str, Any]:
-        pass
+    @classmethod
+    @abstractmethod
+    def get_factory_info(cls, device_id: str) -> dict[str, Any]:
+        """Get factory info."""
 
-    @abstractclassmethod
-    def factory_reset(self, device_id: str) -> dict[str, Any]:
-        pass
+    @classmethod
+    @abstractmethod
+    def factory_reset(cls, device_id: str) -> dict[str, Any]:
+        """Factory reset."""
 
-    @abstractclassmethod
-    def remove_device(self, device_id: str) -> dict[str, Any]:
-        pass
+    @classmethod
+    @abstractmethod
+    def remove_device(cls, device_id: str) -> dict[str, Any]:
+        """Remove device."""
 
-    @abstractclassmethod
-    def remove_device_list(self, devIds: list[str]) -> dict[str, Any]:
-        pass
+    @classmethod
+    @abstractmethod
+    def remove_device_list(cls, devIds: list[str]) -> dict[str, Any]:
+        """Remove device list."""
 
-    @abstractclassmethod
-    def get_device_functions(self, device_id: str) -> dict[str, Any]:
-        pass
+    @classmethod
+    @abstractmethod
+    def get_device_functions(cls, device_id: str) -> dict[str, Any]:
+        """Get device functions."""
 
-    @abstractclassmethod
-    def get_category_functions(self, categoryId: str) -> dict[str, Any]:
-        pass
+    @classmethod
+    @abstractmethod
+    def get_category_functions(cls, categoryId: str) -> dict[str, Any]:
+        """Get category functions."""
 
-    @abstractclassmethod
-    def get_device_specification(self, device_id: str) -> dict[str, str]:
-        pass
+    @classmethod
+    @abstractmethod
+    def get_device_specification(cls, device_id: str) -> dict[str, str]:
+        """Get device specifications."""
 
-    @abstractclassmethod
+    @classmethod
+    @abstractmethod
     def get_device_stream_allocate(
-        self, device_id: str, stream_type: Literal["flv", "hls", "rtmp", "rtsp"]
-    ) -> Optional[str]:
-        pass
+        cls, device_id: str, stream_type: Literal["flv", "hls", "rtmp", "rtsp"]
+    ) -> str | None:
+        """Get device stream allocate."""
 
-    @abstractclassmethod
-    def send_commands(self, device_id: str, commands: list[str]) -> dict[str, Any]:
-        pass
+    @classmethod
+    @abstractmethod
+    def send_commands(cls, device_id: str, commands: list[str]) -> dict[str, Any]:
+        """Send commands."""
 
 
 class SmartHomeDeviceManage(DeviceManage):
+    """SmartHomeDeviceManage."""
+
     def update_device_caches(self, devIds: list[str]):
-        pass
+        """Update device caches."""
 
     def get_device_info(self, device_id: str) -> dict[str, Any]:
+        """Get device info."""
         response = self.api.get(f"/v1.0/devices/{device_id}")
         response["result"].pop("status")
         return response
 
     def get_device_list_info(self, device_ids: list[str]) -> dict[str, Any]:
+        """Get device list info."""
         response = self.api.get("/v1.0/devices/", {"device_ids": ",".join(device_ids)})
         if response["success"]:
             for info in response["result"]["devices"]:
@@ -591,47 +616,57 @@ class SmartHomeDeviceManage(DeviceManage):
         return response
 
     def get_device_status(self, device_id: str) -> dict[str, Any]:
+        """Get device status."""
         response = self.api.get(f"/v1.0/devices/{device_id}")
         response["result"] = response["result"]["status"]
         return response
 
     def get_device_list_status(self, device_ids: list[str]) -> dict[str, Any]:
+        """Get device list status."""
         response = self.api.get("/v1.0/devices/", {"device_ids": ",".join(device_ids)})
-        status_list = []
-        if response["success"]:
-            for info in response["result"]["devices"]:
-                status_list.append({"id": info["id"], "status": info["status"]})
+        status_list = [
+            {"id": info["id"], "status": info["status"]}
+            for info in response["result"]["devices"]
+            if response["success"]
+        ]
 
         response["result"] = status_list
         return response
 
     def get_factory_info(self, devIds: str) -> dict[str, Any]:
+        """Get factory info."""
         return self.api.get(
             "/v1.0/devices/factory-infos", {"device_ids": ",".join(devIds)}
         )
 
     def factory_reset(self, device_id: str) -> dict[str, Any]:
+        """Factory reset."""
         return self.api.post(f"/v1.0/devices/{device_id}/reset-factory")
 
     def remove_device(self, device_id: str) -> dict[str, Any]:
+        """Remove device."""
         return self.api.delete(f"/v1.0/devices/{device_id}")
 
     def remove_device_list(self, devIds: list[str]) -> dict[str, Any]:
-        raise Exception("Api not support.")
+        """Remove device list."""
+        raise TuyaDeviceError("API not supported.")
 
     def get_device_functions(self, device_id: str) -> dict[str, Any]:
+        """Get device functions."""
         return self.api.get(f"/v1.0/devices/{device_id}/functions")
 
     def get_category_functions(self, categoryId: str) -> dict[str, Any]:
+        """Get category functions."""
         return self.api.get(f"/v1.0/functions/{categoryId}")
 
     # https://developer.tuya.com/en/docs/cloud/device-control?id=K95zu01ksols7#title-27-Get%20the%20specifications%20and%20properties%20of%20the%20device%2C%20including%20the%20instruction%20set%20and%20status%20set
     def get_device_specification(self, device_id: str) -> dict[str, str]:
+        """Get device specifications."""
         return self.api.get(f"/v1.0/devices/{device_id}/specifications")
 
     def get_device_stream_allocate(
         self, device_id: str, stream_type: Literal["flv", "hls", "rtmp", "rtsp"]
-    ) -> Optional[str]:
+    ) -> str | None:
         """Get the live streaming address by device ID and the video type.
 
         These live streaming video protocol types are available: RTSP, HLS, FLV, and RTMP.
@@ -648,58 +683,72 @@ class SmartHomeDeviceManage(DeviceManage):
     def send_commands(
         self, device_id: str, commands: list[dict[str, Any]]
     ) -> dict[str, Any]:
+        """Send commands."""
         return self.api.post(
             f"/v1.0/devices/{device_id}/commands", {"commands": commands}
         )
 
 
 class IndustrySolutionDeviceManage(DeviceManage):
+    """IndustrySolutionDeviceManage."""
+
     def update_device_caches(self, devIds: list[str]):
-        pass
+        """Update device caches."""
 
     def get_device_info(self, device_id: str) -> dict[str, Any]:
+        """Get device info."""
         return self.api.get(f"/v1.0/iot-03/devices/{device_id}")
 
     def get_device_list_info(self, device_ids: list[str]) -> dict[str, Any]:
+        """Get device list info."""
         return self.api.get(
             "/v1.0/iot-03/devices", {"device_ids": ",".join(device_ids)}
         )
 
     def get_device_status(self, device_id: str) -> dict[str, Any]:
+        """Get device status."""
         return self.api.get(f"/v1.0/iot-03/devices/{device_id}/status")
 
     def get_device_list_status(self, devIds: list[str]) -> dict[str, Any]:
+        """Get device list status."""
         return self.api.get(
             "/v1.0/iot-03/devices/status", {"device_ids": ",".join(devIds)}
         )
 
     def get_factory_info(self, device_id: str) -> dict[str, Any]:
+        """Get factory info."""
         return self.api.get("/v1.0/iot-03/devices/factory-infos", device_id)
 
     def factory_reset(self, device_id: str) -> dict[str, Any]:
+        """Factory reset."""
         return self.api.delete(f"/v1.0/iot-03/devices/{device_id}/actions/reset")
 
     def remove_device(self, device_id: str) -> dict[str, Any]:
+        """Remove device."""
         return self.api.delete(f"/v1.0/iot-03/devices/{device_id}")
 
     def remove_device_list(self, device_ids: list[str]) -> dict[str, Any]:
+        """Remove device list."""
         return self.api.delete(
             "/v1.0/iot-03/devices", {"device_ids": ",".join(device_ids)}
         )
 
     def get_device_functions(self, device_id: str) -> dict[str, Any]:
+        """Get device functions."""
         return self.api.get(f"/v1.0/iot-03/devices/{device_id}/functions")
 
     def get_category_functions(self, categoryId: str) -> dict[str, Any]:
+        """Get category functions."""
         return self.api.get(f"/v1.0/iot-03/categories/{categoryId}/functions")
 
     # https://developer.tuya.com/en/docs/cloud/device-control?id=K95zu01ksols7#title-27-Get%20the%20specifications%20and%20properties%20of%20the%20device%2C%20including%20the%20instruction%20set%20and%20status%20set
     def get_device_specification(self, device_id: str) -> dict[str, str]:
+        """Get device specifications."""
         return self.api.get(f"/v1.0/iot-03/devices/{device_id}/specification")
 
     def get_device_stream_allocate(
         self, device_id: str, stream_type: Literal["flv", "hls", "rtmp", "rtsp"]
-    ) -> Optional[str]:
+    ) -> str | None:
         """Get the live streaming address by device ID and the video type.
 
         Not implemented for this device manager.
@@ -709,6 +758,7 @@ class IndustrySolutionDeviceManage(DeviceManage):
     def send_commands(
         self, device_id: str, commands: list[dict[str, Any]]
     ) -> dict[str, Any]:
+        """Send commands."""
 
         return self.api.post(
             f"/v1.0/iot-03/devices/{device_id}/commands", {"commands": commands}

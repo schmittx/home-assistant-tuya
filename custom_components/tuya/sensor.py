@@ -1,17 +1,10 @@
 # Custom Component
 """Support for Tuya sensors."""
-from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
 
-from .api import TuyaDevice, TuyaDeviceManager
-from .api.device import TuyaDeviceStatusRange
-
-from homeassistant.components.sensor import (
-    SensorEntity,
-    SensorEntityDescription,
-)
+from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -20,6 +13,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
 from . import HomeAssistantTuyaData
+from .api import TuyaDevice, TuyaDeviceManager
+from .api.device import TuyaDeviceStatusRange
 from .base import EnumTypeData, IntegerTypeData, TuyaEntity
 from .const import (
     DEVICE_CLASS_UNITS,
@@ -63,15 +58,15 @@ async def async_setup_entry(
 
         for device in device_map.values():
             if descriptions := SENSORS.get(device.category):
-                for description in descriptions:
-                    if description.key in device.status:
-                        entities.append(
-                            TuyaSensorEntity(
-                                device=device,
-                                device_manager=hass_data.device_manager,
-                                description=description,
-                            )
-                        )
+                entities.extend(
+                    TuyaSensorEntity(
+                        device=device,
+                        device_manager=hass_data.device_manager,
+                        description=description,
+                    )
+                    for description in descriptions
+                    if description.key in device.status
+                )
 
         async_add_entities(entities)
 

@@ -1,20 +1,19 @@
-"""Tuya Open IOT HUB which base on MQTT."""
-from __future__ import annotations
+"""Tuya API."""
 
 import base64
+from collections.abc import Callable
 import json
 import logging
 import threading
 import time
-import uuid
-from typing import Any, Callable
+from typing import Any
 from urllib.parse import urlsplit
-from typing import Optional
+import uuid
 
 from Crypto.Cipher import AES
 from paho.mqtt import client as mqtt
 
-from .openapi import TO_C_SMART_HOME_REFRESH_TOKEN_API, TuyaOpenAPI
+from .openapi import TuyaOpenAPI
 from .tuya_enums import AuthType
 
 _LOGGER = logging.getLogger(__name__)
@@ -30,9 +29,11 @@ TO_C_SMART_HOME_MQTT_CONFIG_API = "/v1.0/open-hub/access/config"
 class TuyaMQConfig:
     """Tuya mqtt config."""
 
-    def __init__(self, mqConfigResponse: dict[str, Any] = {}) -> None:
+    def __init__(self, my_config_response: dict[str, Any] | None = None) -> None:
         """Init TuyaMQConfig."""
-        result = mqConfigResponse.get("result", {})
+        if my_config_response is None:
+            my_config_response = {}
+        result = my_config_response.get("result", {})
         self.url = result.get("url", "")
         self.client_id = result.get("client_id", "")
         self.username = result.get("username", "")
@@ -60,7 +61,7 @@ class TuyaOpenMQ(threading.Thread):
         self.mq_config = None
         self.message_listeners = set()
 
-    def _get_mqtt_config(self) -> Optional[TuyaMQConfig]:
+    def _get_mqtt_config(self) -> TuyaMQConfig | None:
         response = self.api.post(
             TO_C_CUSTOM_MQTT_CONFIG_API
             if (self.api.auth_type == AuthType.CUSTOM)
@@ -90,46 +91,43 @@ class TuyaOpenMQ(threading.Thread):
             padding_bytes = msg[-1]
             msg = msg[:-padding_bytes]
             return json.loads(msg)
-        else:
-            # base64 decode
-            buffer = base64.b64decode(b64msg)
+        # base64 decode
+        buffer = base64.b64decode(b64msg)
 
-            # get iv buffer
-            iv_length = int.from_bytes(buffer[0:4], byteorder="big")
-            iv_buffer = buffer[4: iv_length + 4]
+        # get iv buffer
+        iv_length = int.from_bytes(buffer[0:4], byteorder="big")
+        iv_buffer = buffer[4 : iv_length + 4]
 
-            # get data buffer
-            data_buffer = buffer[iv_length + 4: len(buffer) - GCM_TAG_LENGTH]
+        # get data buffer
+        data_buffer = buffer[iv_length + 4 : len(buffer) - GCM_TAG_LENGTH]
 
-            # aad
-            aad_buffer = str(t).encode("utf8")
+        # aad
+        aad_buffer = str(t).encode("utf8")
 
-            # tag
-            tag_buffer = buffer[len(buffer) - GCM_TAG_LENGTH:]
+        # tag
+        tag_buffer = buffer[len(buffer) - GCM_TAG_LENGTH :]
 
-            cipher = AES.new(key.encode("utf8"), AES.MODE_GCM, nonce=iv_buffer)
-            cipher.update(aad_buffer)
-            plaintext = cipher.decrypt_and_verify(data_buffer, tag_buffer).decode(
-                "utf8"
-            )
-            return json.loads(plaintext)
+        cipher = AES.new(key.encode("utf8"), AES.MODE_GCM, nonce=iv_buffer)
+        cipher.update(aad_buffer)
+        plaintext = cipher.decrypt_and_verify(data_buffer, tag_buffer).decode("utf8")
+        return json.loads(plaintext)
 
     def _on_disconnect(self, client, userdata, rc):
         if rc != 0:
-            _LOGGER.error(f"Unexpected disconnection.{rc}")
+            _LOGGER.error("Unexpected disconnection.%s", rc)
         else:
             _LOGGER.debug("disconnect")
 
     def _on_connect(self, mqttc: mqtt.Client, user_data: Any, flags, rc):
-        _LOGGER.debug(f"connect flags->{flags}, rc->{rc}")
+        _LOGGER.debug("connect flags->%s, rc->%s", flags, rc)
         if rc == 0:
-            for (key, value) in self.mq_config.source_topic.items():
+            for value in self.mq_config.source_topic.values():
                 mqttc.subscribe(value)
         elif rc == CONNECT_FAILED_NOT_AUTHORISED:
             self.__run_mqtt()
 
     def _on_message(self, mqttc: mqtt.Client, user_data: Any, msg: mqtt.MQTTMessage):
-        _LOGGER.debug(f"payload-> {msg.payload}")
+        _LOGGER.debug("payload-> %s", msg.payload)
 
         msg_dict = json.loads(msg.payload.decode("utf8"))
 
@@ -143,16 +141,16 @@ class TuyaOpenMQ(threading.Thread):
             return
 
         msg_dict["data"] = decrypted_data
-        _LOGGER.debug(f"on_message: {msg_dict}")
+        _LOGGER.debug("on_message: %s", msg_dict)
 
         for listener in self.message_listeners:
             listener(msg_dict)
 
     def _on_subscribe(self, mqttc: mqtt.Client, user_data: Any, mid, granted_qos):
-        _LOGGER.debug(f"_on_subscribe: {mid}")
+        _LOGGER.debug("_on_subscribe: %s", mid)
 
     def _on_log(self, mqttc: mqtt.Client, user_data: Any, level, string):
-        _LOGGER.debug(f"_on_log: {string}")
+        _LOGGER.debug("_on_log: %s", string)
 
     def run(self):
         """Method representing the thread's activity which should not be used directly."""
@@ -165,12 +163,12 @@ class TuyaOpenMQ(threading.Thread):
     def __run_mqtt(self):
         mq_config = self._get_mqtt_config()
         if mq_config is None:
-            _LOGGER.error("error while get mqtt config")
+            _LOGGER.error("Error while get mqtt config")
             return
 
         self.mq_config = mq_config
 
-        _LOGGER.debug(f"connecting {mq_config.url}")
+        _LOGGER.debug("connecting %s", mq_config.url)
         mqttc = self._start(mq_config)
 
         if self.client:

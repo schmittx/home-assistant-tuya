@@ -1,4 +1,4 @@
-"""Tuya iot enums."""
+"""Tuya API."""
 
 from enum import Enum
 

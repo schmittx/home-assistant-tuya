@@ -1,5 +1,4 @@
-"""Tuya Open API."""
-from __future__ import annotations
+"""Tuya API."""
 
 import hashlib
 import hmac
@@ -35,7 +34,7 @@ class TuyaTokenInfo:
         platform_url: user region platform url
     """
 
-    def __init__(self, token_response: dict[str, Any] = None):
+    def __init__(self, token_response: dict[str, Any] | None = None) -> None:
         """Init TuyaTokenInfo."""
         result = token_response.get("result", {})
 
@@ -250,15 +249,20 @@ class TuyaOpenAPI:
             "lang": self.lang,
         }
 
-        if path == self.__login_path or \
-            path.startswith(TO_C_CUSTOM_REFRESH_TOKEN_API) or\
-            path.startswith(TO_C_SMART_HOME_REFRESH_TOKEN_API):
+        if path == self.__login_path or path.startswith(
+            (TO_C_CUSTOM_REFRESH_TOKEN_API, TO_C_SMART_HOME_REFRESH_TOKEN_API)
+        ):
             headers["dev_lang"] = "python"
             headers["dev_version"] = VERSION
             headers["dev_channel"] = self.dev_channel
 
         _LOGGER.debug(
-            f"Sending request:\n- Method = {method}\n- URL = {self.endpoint + path}\n- Params = {params}\n- Body = {body}\n- Timestamp = {int(time.time()*1000)}"
+            "Sending request:\n- Method = %s\n- URL = %s\n- Params = %s\n- Body = %s\n- Timestamp = %s",
+            method,
+            self.endpoint + path,
+            params,
+            body,
+            int(time.time() * 1000),
         )
 
         response = self.session.request(
@@ -267,15 +271,17 @@ class TuyaOpenAPI:
 
         if response.ok is False:
             _LOGGER.error(
-                f"Bad response received:\n- Code={response.status_code}\n- Body={response.body}"
+                "Bad response received:\n- Code=%s\n- Body=%s",
+                response.status_code,
+                response.body,
             )
             return None
 
         result = response.json()
 
-#        _LOGGER.debug(
-#            f"Received response:\n{json.dumps(result, ensure_ascii=False, indent=2)}"
-#        )
+        #        _LOGGER.debug(
+        #            f"Received response:\n{json.dumps(result, ensure_ascii=False, indent=2)}"
+        #        )
 
         if result.get("code", -1) == TUYA_ERROR_CODE_TOKEN_INVALID:
             self.token_info = None

@@ -1,5 +1,4 @@
-"""Tuya home's api base on asset and device api."""
-from __future__ import annotations
+"""Tuya API."""
 
 from types import SimpleNamespace
 from typing import Any
@@ -14,12 +13,13 @@ from .tuya_enums import AuthType
 
 class TuyaScene(SimpleNamespace):
     """Tuya Scene.
+
     Attributes:
-        actions(list): scene actions
-        enabled(bool): is scene enabled
-        name(str): scene name
-        scene_id(dict): scene id
-        home_id(int): scene home id
+    actions(list): scene actions
+    enabled(bool): is scene enabled
+    name(str): scene name
+    scene_id(dict): scene id
+    home_id(int): scene home id
     """
 
     actions: list
@@ -34,7 +34,7 @@ class TuyaHomeManager:
 
     def __init__(
         self, api: TuyaOpenAPI, mq: TuyaOpenMQ, device_manager: TuyaDeviceManager
-    ):
+    ) -> None:
         """Init tuya home manager."""
         self.api = api
         self.mq = mq
@@ -92,7 +92,7 @@ class TuyaHomeManager:
         return []
 
     def trigger_scene(self, home_id: str, scene_id: str) -> dict[str, Any]:
-        """Trigger home scene"""
+        """Trigger home scene."""
         if self.api.auth_type == AuthType.SMART_HOME:
             return self.api.post(f"/v1.0/homes/{home_id}/scenes/{scene_id}/trigger")
 
@@ -151,7 +151,7 @@ class TuyaHomeManager:
 
         return remotes
 
-    def trigger_infrared_commands(self, remote_id, device_id, key) -> None:
+    def trigger_infrared_commands(self, remote_id, device_id, key) -> list | None:
         """Send infrared commands, only in SMART_HOME project type."""
         if self.api.auth_type == AuthType.CUSTOM:
             return []
@@ -160,3 +160,4 @@ class TuyaHomeManager:
             f"/v1.0/infrareds/{remote_id}/remotes/{device_id}/command",
             {"key": key},
         )
+        return None

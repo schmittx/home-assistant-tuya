@@ -1,14 +1,13 @@
 """Config flow for Tuya."""
-from __future__ import annotations
 
 from typing import Any
 
-from .api import AuthType, TuyaOpenAPI
 import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.const import CONF_COUNTRY_CODE, CONF_PASSWORD, CONF_USERNAME
 
+from .api import AuthType, TuyaOpenAPI
 from .const import (
     CONF_ACCESS_ID,
     CONF_ACCESS_SECRET,

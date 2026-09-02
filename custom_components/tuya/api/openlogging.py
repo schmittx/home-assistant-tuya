@@ -1,5 +1,4 @@
-"""Tuya iot logging."""
-from __future__ import annotations
+"""Tuya API."""
 
 import copy
 import logging
@@ -7,13 +6,13 @@ from typing import Any
 
 logger = logging.getLogger(__package__)
 
-#default_handler = logging.StreamHandler()
-#default_handler.setFormatter(
+# default_handler = logging.StreamHandler()
+# default_handler.setFormatter(
 #    logging.Formatter("[%(asctime)s] [tuya-%(module)s] %(message)s")
-#)
+# )
 
-#logger.addHandler(default_handler)
-#TUYA_LOGGER = logger
+# logger.addHandler(default_handler)
+# TUYA_LOGGER = logger
 
 FILTER_LIST = [
     "access_token",

@@ -1,15 +1,9 @@
 # Custom Component
 """Support for Tuya number."""
-from __future__ import annotations
 
 from typing import Any
 
-from .api import TuyaDevice, TuyaDeviceManager
-
-from homeassistant.components.number import (
-    NumberEntity,
-    NumberEntityDescription,
-)
+from homeassistant.components.number import NumberEntity, NumberEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import PERCENTAGE
 from homeassistant.core import HomeAssistant, callback
@@ -18,9 +12,9 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import HomeAssistantTuyaData
+from .api import TuyaDevice, TuyaDeviceManager
 from .base import IntegerTypeData, TuyaEntity
 from .const import DOMAIN, TUYA_DISCOVERY_NEW, DPCode, DPType
-
 
 NUMBERS: dict[str, tuple[NumberEntityDescription, ...]] = {
     # Star Projector
@@ -48,15 +42,15 @@ async def async_setup_entry(
 
         for device in device_map.values():
             if descriptions := NUMBERS.get(device.category):
-                for description in descriptions:
-                    if description.key in device.status:
-                        entities.append(
-                            TuyaNumberEntity(
-                                device=device,
-                                device_manager=hass_data.device_manager,
-                                description=description,
-                            )
-                        )
+                entities.extend(
+                    TuyaNumberEntity(
+                        device=device,
+                        device_manager=hass_data.device_manager,
+                        description=description,
+                    )
+                    for description in descriptions
+                    if description.key in device.status
+                )
 
         async_add_entities(entities)
 

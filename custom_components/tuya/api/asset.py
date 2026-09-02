@@ -1,9 +1,12 @@
-"""Tuya asset api."""
-from __future__ import annotations
+"""Tuya API."""
 
 from typing import Any
 
 from .openapi import TuyaOpenAPI
+
+
+class TuyaAssetError(Exception):
+    """Error raised by the Tuya asset manager."""
 
 
 class TuyaAssetManager:
@@ -45,10 +48,9 @@ class TuyaAssetManager:
             total_size = result.get("total_size", 0)
 
             if len(device_id_list) > total_size:  # Error
-                raise Exception("get_device_list error, too many devices.")
+                raise TuyaAssetError("get_device_list error, too many devices.")
 
-            for item in result.get("list", []):
-                device_id_list.append(item["device_id"])
+            device_id_list.extend(item["device_id"] for item in result.get("list", []))
 
         return device_id_list
 
@@ -90,7 +92,6 @@ class TuyaAssetManager:
             has_next = result.get("has_next", False)
             last_row_key = result.get("last_row_key", "")
 
-            for item in result.get("list", []):
-                assets.append(item)
+            assets.extend(item for item in result.get("list", []))
 
         return assets
