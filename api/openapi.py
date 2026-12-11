@@ -273,9 +273,14 @@ class TuyaOpenAPI:
             _LOGGER.error(
                 "Bad response received:\n- Code=%s\n- Body=%s",
                 response.status_code,
-                response.body,
+                response.text,
             )
-            return None
+            # Same shape as a Tuya error, so callers checking "success" handle it.
+            return {
+                "success": False,
+                "code": response.status_code,
+                "msg": response.reason,
+            }
 
         result = response.json()
 

@@ -635,9 +635,7 @@ class SmartHomeDeviceManage(DeviceManage):
 
     def get_factory_info(self, devIds: str) -> dict[str, Any]:
         """Get factory info."""
-        return self.api.get(
-            "/v1.0/devices/factory-infos", {"device_ids": ",".join(devIds)}
-        )
+        return self.api.get("/v1.0/devices/factory-infos", {"device_ids": devIds})
 
     def factory_reset(self, device_id: str) -> dict[str, Any]:
         """Factory reset."""
@@ -717,7 +715,9 @@ class IndustrySolutionDeviceManage(DeviceManage):
 
     def get_factory_info(self, device_id: str) -> dict[str, Any]:
         """Get factory info."""
-        return self.api.get("/v1.0/iot-03/devices/factory-infos", device_id)
+        return self.api.get(
+            "/v1.0/iot-03/devices/factory-infos", {"device_ids": device_id}
+        )
 
     def factory_reset(self, device_id: str) -> dict[str, Any]:
         """Factory reset."""
