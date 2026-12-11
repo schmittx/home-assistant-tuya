@@ -52,6 +52,6 @@ class TuyaRemote(SimpleNamespace):
     remote_devices = list
 
     def __init__(self, remote_id: str, remote_devices: list) -> None:
-        """Initalize."""
+        """Initialize."""
         self.remote_id = remote_id
         self.remote_devices = remote_devices

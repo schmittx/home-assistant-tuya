@@ -66,12 +66,12 @@ class TuyaAssetManager:
         return self.api.get(f"/v1.0/iot-02/assets/{asset_id}")
 
     def get_asset_list(self, parent_asset_id: str = "-1") -> list:
-        """Get under-nodes unser the current node.
+        """Get under-nodes under the current node.
 
         Args:
             parent_asset_id(str): current node
 
-        Retruns:
+        Returns:
             under-nodes
         """
         assets = []

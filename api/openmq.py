@@ -218,5 +218,5 @@ class TuyaOpenMQ(threading.Thread):
         self.message_listeners.add(listener)
 
     def remove_message_listener(self, listener: Callable[[str], None]):
-        """Remvoe mqtt message listener."""
+        """Remove mqtt message listener."""
         self.message_listeners.discard(listener)
