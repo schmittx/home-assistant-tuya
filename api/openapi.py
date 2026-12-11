@@ -73,7 +73,7 @@ class TuyaOpenAPI:
         self.lang = lang
 
         self.auth_type = auth_type
-        if self.auth_type == AuthType.CUSTOM:
+        if self.auth_type is AuthType.CUSTOM:
             self.__login_path = TO_C_CUSTOM_TOKEN_API
         else:
             self.__login_path = TO_C_SMART_HOME_TOKEN_API
@@ -157,7 +157,7 @@ class TuyaOpenAPI:
 
         self.token_info.access_token = ""
 
-        if self.auth_type == AuthType.CUSTOM:
+        if self.auth_type is AuthType.CUSTOM:
             response = self.post(
                 TO_C_CUSTOM_REFRESH_TOKEN_API + self.token_info.refresh_token
             )
@@ -195,7 +195,7 @@ class TuyaOpenAPI:
         self.__country_code = country_code
         self.__schema = schema
 
-        if self.auth_type == AuthType.CUSTOM:
+        if self.auth_type is AuthType.CUSTOM:
             response = self.post(
                 TO_C_CUSTOM_TOKEN_API,
                 {

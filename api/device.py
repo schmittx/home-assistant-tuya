@@ -156,7 +156,7 @@ class TuyaDeviceManager:
         """Tuya device manager init."""
         self.api = api
         self.mq = mq
-        if api.auth_type == AuthType.SMART_HOME:
+        if api.auth_type is AuthType.SMART_HOME:
             self.device_manage = SmartHomeDeviceManage(api)
         else:
             self.device_manage = IndustrySolutionDeviceManage(api)

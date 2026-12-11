@@ -5,11 +5,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_HS_COLOR,
     ColorMode,
     LightEntity,
     LightEntityDescription,
+    LightServiceArgument,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -119,14 +118,14 @@ class TuyaLightEntity(TuyaEntity, LightEntity):
                 self.color_mode == ColorMode.HS,
                 any(
                     [
-                        ATTR_BRIGHTNESS in kwargs,
-                        ATTR_HS_COLOR in kwargs,
+                        LightServiceArgument.BRIGHTNESS in kwargs,
+                        LightServiceArgument.HS_COLOR in kwargs,
                     ]
                 ),
             ]
         ):
-            hue, sat = kwargs.get(ATTR_HS_COLOR, self.hs_color)
-            val = kwargs.get(ATTR_BRIGHTNESS, self.brightness)
+            hue, sat = kwargs.get(LightServiceArgument.HS_COLOR, self.hs_color)
+            val = kwargs.get(LightServiceArgument.BRIGHTNESS, self.brightness)
             value = hsv_to_tuya(
                 hue=int(hue),
                 sat=int(sat),
@@ -142,14 +141,16 @@ class TuyaLightEntity(TuyaEntity, LightEntity):
         if all(
             [
                 self.color_mode == ColorMode.BRIGHTNESS,
-                ATTR_BRIGHTNESS in kwargs,
+                LightServiceArgument.BRIGHTNESS in kwargs,
             ]
         ):
             commands += [
                 {
                     "code": DPCode.BRIGHT_VALUE,
                     "value": round(
-                        remap_value(value=kwargs[ATTR_BRIGHTNESS], to_max=1000)
+                        remap_value(
+                            value=kwargs[LightServiceArgument.BRIGHTNESS], to_max=1000
+                        )
                     ),
                 }
             ]

@@ -2,7 +2,7 @@
 
 from typing import Any
 
-import voluptuous as vol
+import probatio
 
 from homeassistant import config_entries
 from homeassistant.const import CONF_COUNTRY_CODE, CONF_PASSWORD, CONF_USERNAME
@@ -104,8 +104,8 @@ class TuyaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
             errors["base"] = "login_error"
             placeholders = {
-                TUYA_RESPONSE_CODE: response.get(TUYA_RESPONSE_CODE),
-                TUYA_RESPONSE_MSG: response.get(TUYA_RESPONSE_MSG),
+                "code": str(response.get(TUYA_RESPONSE_CODE)),
+                "msg": str(response.get(TUYA_RESPONSE_MSG)),
             }
 
         if user_input is None:
@@ -113,26 +113,26 @@ class TuyaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
-                    vol.Required(
+                    probatio.Required(
                         CONF_COUNTRY_CODE,
                         default=user_input.get(CONF_COUNTRY_CODE, "United States"),
-                    ): vol.In(
+                    ): probatio.In(
                         # We don't pass a dict {code:name} because country codes can be duplicate.
                         [country.name for country in TUYA_COUNTRIES]
                     ),
-                    vol.Required(
+                    probatio.Required(
                         CONF_ACCESS_ID, default=user_input.get(CONF_ACCESS_ID, "")
                     ): str,
-                    vol.Required(
+                    probatio.Required(
                         CONF_ACCESS_SECRET,
                         default=user_input.get(CONF_ACCESS_SECRET, ""),
                     ): str,
-                    vol.Required(
+                    probatio.Required(
                         CONF_USERNAME, default=user_input.get(CONF_USERNAME, "")
                     ): str,
-                    vol.Required(
+                    probatio.Required(
                         CONF_PASSWORD, default=user_input.get(CONF_PASSWORD, "")
                     ): str,
                 }

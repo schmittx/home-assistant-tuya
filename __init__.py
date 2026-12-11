@@ -68,7 +68,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     api.set_dev_channel("hass")
 
     try:
-        if auth_type == AuthType.CUSTOM:
+        if auth_type is AuthType.CUSTOM:
             response = await hass.async_add_executor_job(
                 api.connect, entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD]
             )
@@ -129,10 +129,10 @@ async def cleanup_device_registry(
 ) -> None:
     """Remove deleted device registry entry if there are no remaining entities."""
     device_registry = dr.async_get(hass)
-    for dev_id, device_entry in list(device_registry.devices.items()):
+    for device_entry in list(device_registry.devices):
         for item in device_entry.identifiers:
             if item[0] == DOMAIN and item[1] not in device_manager.device_map:
-                device_registry.async_remove_device(dev_id)
+                device_registry.async_remove_device(device_entry.id)
                 break
 
 

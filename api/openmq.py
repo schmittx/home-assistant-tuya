@@ -64,7 +64,7 @@ class TuyaOpenMQ(threading.Thread):
     def _get_mqtt_config(self) -> TuyaMQConfig | None:
         response = self.api.post(
             TO_C_CUSTOM_MQTT_CONFIG_API
-            if (self.api.auth_type == AuthType.CUSTOM)
+            if (self.api.auth_type is AuthType.CUSTOM)
             else TO_C_SMART_HOME_MQTT_CONFIG_API,
             {
                 "uid": self.api.token_info.uid,
@@ -72,7 +72,7 @@ class TuyaOpenMQ(threading.Thread):
                 "link_type": "mqtt",
                 "topics": "device",
                 "msg_encrypted_version": "2.0"
-                if (self.api.auth_type == AuthType.CUSTOM)
+                if (self.api.auth_type is AuthType.CUSTOM)
                 else "1.0",
             },
         )
@@ -85,7 +85,7 @@ class TuyaOpenMQ(threading.Thread):
     def _decode_mq_message(self, b64msg: str, password: str, t: str) -> dict[str, Any]:
         key = password[8:24]
 
-        if self.api.auth_type == AuthType.SMART_HOME:
+        if self.api.auth_type is AuthType.SMART_HOME:
             cipher = AES.new(key.encode("utf8"), AES.MODE_ECB)
             msg = cipher.decrypt(base64.b64decode(b64msg))
             padding_bytes = msg[-1]
